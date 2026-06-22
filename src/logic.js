@@ -1,6 +1,6 @@
 import data from './gameData.json'
 import { STATIONS, stationForReq } from './stations'
-import { getSource, sourceImg, sourceLabel, sourcePage } from './sources-map'
+import { getSources, sourceImg, sourceLabel, sourcePage } from './sources-map'
 
 export const RECIPES = data.recipes
 export const FILTERS_DATA = data.filters
@@ -66,11 +66,11 @@ export const UI = {
   pt: { searchPlaceholder: 'Tudo', build: 'Construir', noMats: 'Faltam materiais',
     requires: 'Requer:', stations: 'Bancadas', classic: 'Clássico', favorites: 'Favoritos',
     searchTitle: 'Busca', clickActivate: 'clique p/ ativar', paused: 'O jogo está pausado.',
-    changeChar: 'Trocar personagem', empty: 'Nada aqui ainda.', health: 'Vida', sanity: 'Sanidade' },
+    changeChar: 'Trocar personagem', empty: 'Nada aqui ainda.', health: 'Vida', sanity: 'Sanidade', special: 'Especiais' },
   en: { searchPlaceholder: 'All', build: 'Build', noMats: 'Not enough materials',
     requires: 'Requires:', stations: 'Stations', classic: 'Classic', favorites: 'Favorites',
     searchTitle: 'Search', clickActivate: 'click to activate', paused: 'The game is paused.',
-    changeChar: 'Change character', empty: 'Nothing here yet.', health: 'Health', sanity: 'Sanity' },
+    changeChar: 'Change character', empty: 'Nothing here yet.', health: 'Health', sanity: 'Sanity', special: 'Special' },
 }
 
 export const recipeLabel = (r, lang) => (lang === 'en' ? r.label : r.label_pt) || r.label
@@ -103,7 +103,7 @@ export function buildSourceTree(recipeName, lang, depth = 0, seen = new Set()) {
       child.amount = ing.amount
       node.children.push(child)
     } else {
-      const src = getSource(ing.type)
+      const srcs = getSources(ing.type)
       node.children.push({
         key: `${ing.type}@${depth}#${node.children.length}`,
         type: ing.type,
@@ -111,8 +111,8 @@ export function buildSourceTree(recipeName, lang, depth = 0, seen = new Set()) {
         name: itemName(ing.type, lang),
         wiki: ITEM_NAMES[ing.type]?.en || ing.type,
         img: ITEM(ing.img || ing.type),
-        source: src
-          ? { img: sourceImg(src), label: sourceLabel(src, lang), kind: src.kind, wiki: sourcePage(src) }
+        sources: srcs
+          ? srcs.map((s) => ({ img: sourceImg(s), label: sourceLabel(s, lang), kind: s.kind, wiki: sourcePage(s) }))
           : null,
         children: [],
       })
@@ -121,13 +121,13 @@ export function buildSourceTree(recipeName, lang, depth = 0, seen = new Set()) {
   return node
 }
 
-// ---- mock inventory (so have/qty + Build feel real) ------------------------
-export const MOCK_INVENTORY = {
+// ---- starter inventory (initial state; the player edits it from the UI) -----
+export const STARTER_INVENTORY = {
   twigs: 20, flint: 20, cutgrass: 30, log: 20, rocks: 20, goldnugget: 12,
   boards: 8, cutstone: 6, rope: 6, nitre: 8, charcoal: 10, petals: 12,
   silk: 6, beardhair: 3, beefalowool: 4, papyrus: 6, honey: 6, ash: 6,
   spidergland: 4, livinglog: 2, nightmarefuel: 8, gears: 2, transistor: 4,
-  pigskin: 4, houndstooth: 6, walrus_tusk: 1, feather: 4, marble: 6,
+  pigskin: 4, houndstooth: 6, walrus_tusk: 1, marble: 6,
   bluegem: 2, redgem: 2, purplegem: 1, thulecite: 4, moonrocknugget: 6,
   seeds: 10, carrot: 6, berries: 6, kelp: 6, bonus: 0,
 }
@@ -168,7 +168,7 @@ export function recipeStatus(recipe, activeIds, selectedChar) {
   return { state: 'craftable' }
 }
 
-export function hasIngredients(recipe, inventory = MOCK_INVENTORY) {
+export function hasIngredients(recipe, inventory = STARTER_INVENTORY) {
   return recipe.ingredients.every((i) => {
     if (i.type.startsWith('CHARACTER_INGREDIENT')) return true
     return (inventory[i.type] || 0) >= i.amount
@@ -200,7 +200,7 @@ export function getRecipesForFilter(filterId, selectedChar, favorites) {
 }
 
 export function sortRecipes(list, mode, ctx) {
-  const { activeIds, selectedChar, favorites } = ctx
+  const { activeIds, selectedChar, favorites, inventory } = ctx
   if (mode === 'alpha') {
     return [...list].sort((a, b) => a.label.localeCompare(b.label))
   }
@@ -210,7 +210,7 @@ export function sortRecipes(list, mode, ctx) {
   if (mode === 'craftable') {
     const rank = (r) => {
       const s = recipeStatus(r, activeIds, selectedChar)
-      if (s.state === 'craftable') return hasIngredients(r) ? 0 : 1
+      if (s.state === 'craftable') return hasIngredients(r, inventory) ? 0 : 1
       if (s.state === 'needs_station') return 2
       return 3
     }

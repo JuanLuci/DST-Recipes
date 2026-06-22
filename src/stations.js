@@ -62,25 +62,29 @@ export const TREE_INFO_EXTRA = {
   VAULT_REFINE: { name: 'Refinery Pedestal', icon: 'vault_refiner_pedestal' },
 }
 
-// Order shown in the sidebar (the buildable, world stations).
-export const SIDEBAR_STATIONS = [
-  'researchlab', 'researchlab2', 'researchlab4', 'researchlab3',
-  'ancient_altar', 'celestial_altar:moon_altar', 'waxwelljournal', 'seafaring',
-  'cartographydesk', 'tacklestation', 'sculptingtable', 'portableblender',
-  'turfcraftingstation', 'carpentry_station', 'lunar_forge', 'shadow_forge',
-  'wagpunk_workstation', 'madscience_lab', 'bookstation', 'wintersfeastoven',
-]
-
 // Flatten into a station registry keyed by id.
 export const STATIONS = {}
 for (const [tree, tiers] of Object.entries(TREE_STATIONS)) {
   for (const t of tiers) STATIONS[t.id] = { ...t, tree }
 }
 
-// Ordered station objects for the sidebar.
-export const SIDEBAR = SIDEBAR_STATIONS
-  .map((id) => STATIONS[id.split(':')[0]] || STATIONS[id.split(':')[1]])
-  .filter(Boolean)
+// Main = buildable world tech stations. Special = event / character-bound ones.
+const MAIN_IDS = [
+  'researchlab', 'researchlab2', 'researchlab4', 'researchlab3',
+  'ancient_altar', 'moon_altar', 'seafaring', 'cartographydesk',
+  'tacklestation', 'sculptingtable', 'turfcraftingstation', 'carpentry_station',
+  'lunar_forge', 'shadow_forge', 'wagpunk_workstation',
+]
+const SPECIAL_IDS = [
+  'waxwelljournal',   // Codex Umbra (Maxwell)
+  'bookstation',      // Bookcase (Wickerbottom)
+  'portableblender',  // Portable Grinding Mill (Warly)
+  'madscience_lab',   // Mad Scientist Lab (Hallowed Nights)
+  'wintersfeastoven', // Masonry Oven (Winter's Feast)
+]
+const pick = (ids) => ids.map((id) => STATIONS[id]).filter(Boolean)
+export const SIDEBAR = pick(MAIN_IDS)
+export const SIDEBAR_SPECIAL = pick(SPECIAL_IDS)
 
 // Given a tree + required level, find the station that would unlock it.
 export function stationForReq(tree, level) {

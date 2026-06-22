@@ -42,6 +42,20 @@ Reexecute o parser sempre que reextrair os `.lua`/imagens.
   e "Requer: <Personagem>". Sem cadeado mudo: só trava por bancada ou personagem.
 - **Estados de slot**: craftável normal; sem ingredientes = translúcido; travado = cadeado.
 
+## Inventário, canvas de árvores e scrollbar
+
+- **Scrollbar estilo DST** — componente [`src/components/ScrollArea.jsx`](src/components/ScrollArea.jsx)
+  (trilho + alça-diamante de madeira + setas, via `scrollbar_*`). Usado na grade, nos cards
+  de árvore e no painel de info. Substitui a scrollbar nativa.
+- **Inventário editável** — estado `inventory` (persistido em `localStorage('dst_inv')`,
+  inicia de `STARTER_INVENTORY` em `logic.js`). Adicione clicando no `+` dos slots da grade,
+  das folhas da árvore, nos steppers `+/−` dos ingredientes do detalhe, ou pela busca do
+  **painel Inventário** (rodapé direito). Afeta have/qty, o botão Construir e o sort "Craftáveis".
+- **Canvas de múltiplas árvores** — arraste uma receita da grade para o painel direito e ela
+  vira um **card de árvore** movível/fechável ([`TreeCard`](src/App.jsx)); a árvore de
+  **seleção** continua como card fixo ("Seleção"). Drag-and-drop HTML5 + reposição por pointer.
+- **Mobile**: ainda pendente (fase separada).
+
 ## Scraper de mobs (wiki.gg)
 
 Baixa as imagens dos mobs de `dontstarve.wiki.gg` (prefere a página `/DST`):
@@ -76,7 +90,10 @@ O painel à direita mostra, pro item selecionado, de onde vem cada material:
 - ingrediente **craftável** (boards, rope, cutstone…) expande recursivamente (até 4 níveis);
 - material **cru** vira folha com um selo da fonte no mundo (mob / árvore / planta / minério).
 
-Mapa em [`src/sources-map.js`](src/sources-map.js) (`SOURCES`: tipo → entidade + imagem + `kind`).
+Mapa em [`src/sources-map.js`](src/sources-map.js) (`SOURCES`: tipo → **array** de fontes,
+cada uma com entidade + imagem + `kind`). Os 186 materiais crus estão cobertos.
+Quando há **múltiplas fontes**, a seta `←` fica sem cor e as fontes aparecem separadas por
+vírgula, cada uma colorida pelo seu tipo (ex: `← Boulder (minério), Túmulos (objeto), Rei Porco (mob)`).
 A árvore é montada em `buildSourceTree()` ([`src/logic.js`](src/logic.js)) e renderizada
 pelo componente `TreeNode` em [`src/App.jsx`](src/App.jsx). Materiais sem fonte mapeada
 aparecem como folha simples (sem selo) — basta adicionar entradas no `SOURCES`.
